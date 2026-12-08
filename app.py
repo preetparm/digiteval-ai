@@ -501,12 +501,16 @@ async def transcribe_audio(
         if duration < 0.15:
             raise HTTPException(400, "Audio clip is too short (< 0.15s).")
 
+        audio_np, _ = sf.read(wav_path, dtype="float32")
+        if audio_np.ndim > 1:
+            audio_np = audio_np.mean(axis=1).astype(np.float32)
+
         prompt = clean_script[:240] if clean_script else None
 
         with _infer_sem:
             model = get_whisper_model()
             segments_gen, info = model.transcribe(
-                wav_path,
+                audio_np,
                 language=lang_arg,
                 task=task,
                 beam_size=3,
